@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Reservasi Travel & Carter Premium</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #1e3a8a; --accent: #f59e0b; --success: #16a34a; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #334155; }
+        .container { max-width: 1100px; margin: auto; display: grid; grid-template-columns: 1fr 400px; gap: 20px; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 20px; }
+        
+        .type-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+        .type-btn { flex: 1; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; }
+        .type-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; text-transform: uppercase; color: #64748b; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        
+        .btn-action { width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        .btn-download { background: var(--primary); color: white; }
+        .btn-wa { background: var(--success); color: white; display: none; text-decoration: none; text-align: center; line-height: 20px; }
+
+        /* Receipt Style */
+        #receipt-box { background: white; width: 380px; padding: 30px; border: 1px solid #ddd; position: relative; color: #000; margin: auto; }
+        .receipt-header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 15px; margin-bottom: 15px; }
+        .logo-placeholder { width: 70px; height: 70px; margin-bottom: 10px; }
+        .r-title { font-size: 22px; font-weight: 900; margin: 0; letter-spacing: 1px; }
+        .r-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+        .r-label { color: #444; }
+        .r-value { font-weight: bold; text-align: right; max-width: 60%; }
+        .r-total { border-top: 2px solid #000; margin-top: 15px; padding-top: 10px; font-size: 18px; font-weight: 900; }
+        .payment-info { background: #f1f5f9; padding: 10px; border-radius: 5px; margin-top: 15px; font-size: 11px; text-align: center; }
+
+        @media (max-width: 850px) { .container { grid-template-columns: 1fr; } #receipt-box { width: 100%; box-sizing: border-box; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>Pemesanan Travel & Carter MR. GARO TRANS</h2>
+        
+        <div class="type-selector">
+            <div id="btn-travel" class="type-btn active" onclick="switchType('travel')">TRAVEL REGULER</div>
+            <div id="btn-carter" class="type-btn" onclick="switchType('carter')">CARTER WISATA</div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label>Nama Pemesan</label>
+                <input type="text" id="nama" placeholder="Nama Lengkap">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Alamat Penjemputan</label>
+                <textarea id="alamat" rows="2" placeholder="Alamat detail penjemputan..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Armada</label>
+                <select id="armada" onchange="updateUI()"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Tujuan</label>
+                <select id="tujuan" onchange="updateUI()"></select>
+            </div>
+
+            <div id="wisata-group" class="form-group full-width" style="display:none;">
+                <label>Titik Lokasi Wisata</label>
+                <select id="wisata"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Tgl Keberangkatan</label>
+                <input type="date" id="tgl_go">
+            </div>
+
+            <div class="form-group">
+                <label>Jam Keberangkatan</label>
+                <input type="time" id="jam_go">
+            </div>
+
+            <div id="durasi-group" class="form-group" style="display:none;">
+                <label>Durasi Sewa (Hari)</label>
+                <input type="number" id="durasi" value="1" min="1" oninput="updateUI()">
+            </div>
+
+            <div id="kursi-group" class="form-group">
+                <label>Jumlah Kursi</label>
+                <input type="number" id="kursi" value="1" min="1" oninput="updateUI()">
+            </div>
+            
+            <div class="form-group full-width">
+                <label>Metode Pembayaran</label>
+                <select id="pembayaran">
+                    <option value="Transfer Bank BCA - 12345678 a/n Travel">Transfer Bank BCA</option>
+                    <option value="QRIS (Scan di Lokasi)">QRIS (All Payment)</option>
+                    <option value="Tunai ke Driver">Tunai ke Driver</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-action btn-download" onclick="generateReceipt()">1. TERBITKAN STRUK & DOWNLOAD</button>
+        <a id="wa_btn" href="#" target="_blank" class="btn-action btn-wa">2. KONFIRMASI WHATSAPP</a>
+    </div>
+
+    <div id="receipt-preview">
+        <div id="receipt-box">
+            <div class="receipt-header">
+                <img class="logo-placeholder" src="https://uploads.onecompiler.io/44g95bh4r/44gfjftvy/IMG_20260316_071951.png">
+                <div class="r-title">MR. GARO TRANS</div>
+                <div style="font-size: 10px;">Layanan Travel Reguler & Carter Wisata Terpercaya</div>
+            </div>
+            
+            <div id="r-content">
+                <div class="r-row"><span class="r-label">Tgl Order:</span> <span class="r-value" id="r-tgl-order"></span></div>
+                <div class="r-row"><span class="r-label">Layanan:</span> <span class="r-value" id="r-layanan"></span></div>
+                <hr>
+                <div class="r-row"><span class="r-label">Pemesan:</span> <span class="r-value" id="r-nama"></span></div>
+                <div class="r-row"><span class="r-label">Armada:</span> <span class="r-value" id="r-armada"></span></div>
+                <div class="r-row"><span class="r-label">Keberangkatan:</span> <span class="r-value" id="r-go"></span></div>
+                <div class="r-row"><span class="r-label">Tujuan:</span> <span class="r-value" id="r-tujuan"></span></div>
+                <div class="r-row"><span class="r-label">Titik Wisata:</span> <span class="r-value" id="r-wisata">-</span></div>
+                <div class="r-row"><span class="r-label">Durasi/Qty:</span> <span class="r-value" id="r-durasi"></span></div>
+                <div class="r-row"><span class="r-label">Penjemputan:</span> <span class="r-value" id="r-alamat"></span></div>
+                
+                <div class="r-total">
+                    <span>TOTAL TAGIHAN</span>
+                    <span id="r-total">Rp 0</span>
+                </div>
+                
+                <div class="payment-info">
+                    <div style="font-weight: bold; margin-bottom: 5px;">METODE PEMBAYARAN:</div>
+                    <div id="r-bayar"></div>
+                </div>
+                
+                <center style="margin-top: 15px; font-size: 10px; font-style: italic;">
+                    *Harap tunjukkan struk ini kepada kru kami.
+                </center>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DATA = {
+        travel: {
+            armada: { "Toyota Hiace": 1, "Daihatsu Luxio": 0.8, "Isuzu Elf": 1.1 },
+            tujuan: { "Jakarta": 300000, "Bogor": 400000, "Bandung": 250000, "Bekasi": 250000, "Tangerang": 350000 }
+        },
+        carter: {
+            armada: { 
+                "Toyota Hiace (14 Seat)": 1200000, 
+                "Isuzu Elf (21 Seat)": 1600000, 
+                "Daihatsu Luxio (7 Seat)": 800000, 
+                "Innova Reborn (6 Seat)": 1000000, 
+                "Bus Medium (33 Seat)": 2500000, 
+                "Bus Pariwisata (50 Seat)": 4000000 
+            },
+            tujuan: { 
+                "Yogyakarta": 1, "Gunung Kidul": 1.1, "Dieng": 1.3, "Semarang": 1.2, 
+                "Surabaya": 1.8, "Bandung": 1.5, "Malang": 1.9, "Bali": 3.5, 
+                "Wonosobo": 1.25, "Purwokerto": 1.2 
+            },
+            wisata: {
+                "Yogyakarta": ["Malioboro", "Candi Prambanan", "Keraton", "Taman Sari"],
+                "Gunung Kidul": ["Pantai Indrayanti", "Goa Pindul", "HeHa Ocean View", "Pantai Drini"],
+                "Dieng": ["Kawah Sikidang", "Telaga Warna", "Candi Arjuna", "Bukit Sikunir"],
+                "Semarang": ["Lawang Sewu", "Kota Lama", "Sam Poo Kong"],
+                "Bali": ["Tanah Lot", "Uluwatu", "Kuta", "Ubud"],
+                "Bandung": ["Tangkuban Perahu", "Kawah Putih", "Lembang"],
+                "Purwokerto": ["Baturaden", "Alun2 Kota", "Curug Bayan"]
+            }
+        }
+    };
+
+    let currentType = 'travel';
+
+    function switchType(type) {
+        currentType = type;
+        document.getElementById('btn-travel').classList.toggle('active', type === 'travel');
+        document.getElementById('btn-carter').classList.toggle('active', type === 'carter');
+        
+        document.getElementById('wisata-group').style.display = type === 'carter' ? 'block' : 'none';
+        document.getElementById('durasi-group').style.display = type === 'carter' ? 'block' : 'none';
+        document.getElementById('kursi-group').style.display = type === 'travel' ? 'block' : 'none';
+        
+        initDropdowns();
+        updateUI();
+    }
+
+    function initDropdowns() {
+        const armadaSel = document.getElementById('armada');
+        const tujuanSel = document.getElementById('tujuan');
+        
+        armadaSel.innerHTML = "";
+        tujuanSel.innerHTML = "";
+        
+        Object.keys(DATA[currentType].armada).forEach(k => armadaSel.add(new Option(k, k)));
+        Object.keys(DATA[currentType].tujuan).forEach(k => tujuanSel.add(new Option(k, k)));
+    }
+
+    function updateUI() {
+        const tujuan = document.getElementById('tujuan').value;
+        const wisataSel = document.getElementById('wisata');
+        
+        // Update Wisata Dropdown
+        if(currentType === 'carter') {
+            wisataSel.innerHTML = '<option value="City Tour / Custom">City Tour / Lain-lain</option>';
+            const list = DATA.carter.wisata[tujuan] || [];
+            list.forEach(w => wisataSel.add(new Option(w, w)));
+        }
+
+        // Calculate Price
+        let total = 0;
+        const armadaVal = document.getElementById('armada').value;
+        const tujuanVal = document.getElementById('tujuan').value;
+
+        if(currentType === 'travel') {
+            const base = DATA.travel.tujuan[tujuanVal];
+            const multiplier = DATA.travel.armada[armadaVal];
+            const kursi = parseInt(document.getElementById('kursi').value) || 1;
+            total = base * multiplier * kursi;
+        } else {
+            const baseArmada = DATA.carter.armada[armadaVal];
+            const multiplierTujuan = DATA.carter.tujuan[tujuanVal];
+            const durasi = parseInt(document.getElementById('durasi').value) || 1;
+            
+            // Per hari pertama = Base
+            // Hari berikutnya +85%
+            const hari1 = baseArmada * multiplierTujuan;
+            if (durasi > 1) {
+                const hariTambahan = (durasi - 1) * (hari1 * 0.85);
+                total = hari1 + hariTambahan;
+            } else {
+                total = hari1;
+            }
+        }
+
+        document.getElementById('r-total').innerText = "Rp " + Math.round(total).toLocaleString('id-ID');
+    }
+
+    function generateReceipt() {
+        const nama = document.getElementById('nama').value;
+        if(!nama) return alert("Mohon isi nama anda!");
+
+        document.getElementById('r-tgl-order').innerText = new Date().toLocaleString('id-ID');
+        document.getElementById('r-layanan').innerText = currentType.toUpperCase();
+        document.getElementById('r-nama').innerText = nama;
+        document.getElementById('r-armada').innerText = document.getElementById('armada').value;
+        document.getElementById('r-go').innerText = document.getElementById('tgl_go').value + " / " + document.getElementById('jam_go').value;
+        document.getElementById('r-tujuan').innerText = document.getElementById('tujuan').value;
+        document.getElementById('r-alamat').innerText = document.getElementById('alamat').value;
+        document.getElementById('r-bayar').innerText = document.getElementById('pembayaran').value;
+
+        if(currentType === 'travel') {
+            document.getElementById('r-wisata').innerText = "-";
+            document.getElementById('r-durasi').innerText = document.getElementById('kursi').value + " Kursi";
+        } else {
+            document.getElementById('r-wisata').innerText = document.getElementById('wisata').value;
+            document.getElementById('r-durasi').innerText = document.getElementById('durasi').value + " Hari";
+        }
+
+        const box = document.getElementById('receipt-box');
+        html2canvas(box, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `STRUK-${nama.toUpperCase()}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            
+            const waBtn = document.getElementById('wa_btn');
+            waBtn.style.display = "block";
+            const pesan = `Halo Admin MR. GARO TRANS, Saya ingin konfirmasi pemesanan ${currentType.toUpperCase()}. %0ANama: ${nama}%0ATujuan: ${document.getElementById('tujuan').value}%0AStruk gambar sudah saya download.`;
+            waBtn.href = `https://wa.me/6281227882118?text=${pesan}`; // 6281227882118
+        });
+    }
+
+    // Init first time
+    switchType('travel');
+</script>
+
+</body>
+</html>
